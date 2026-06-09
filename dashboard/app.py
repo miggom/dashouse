@@ -11,6 +11,7 @@ app = Flask(__name__)
 CORS(app)
 
 DISPLAY_NAMES_FILE = '/app/data/display_names.json'
+CONTAINER_URLS_FILE = '/app/data/container_urls.json'
 
 def load_display_names():
     try:
@@ -23,6 +24,18 @@ def save_display_names(names):
     os.makedirs(os.path.dirname(DISPLAY_NAMES_FILE), exist_ok=True)
     with open(DISPLAY_NAMES_FILE, 'w') as f:
         json.dump(names, f, indent=2)
+
+def load_container_urls():
+    try:
+        with open(CONTAINER_URLS_FILE, 'r') as f:
+            return json.load(f)
+    except:
+        return {}
+
+def save_container_urls(urls):
+    os.makedirs(os.path.dirname(CONTAINER_URLS_FILE), exist_ok=True)
+    with open(CONTAINER_URLS_FILE, 'w') as f:
+        json.dump(urls, f, indent=2)
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -58,7 +71,8 @@ HTML_TEMPLATE = """
         .edit-overlay.active { display: flex; }
         .edit-dialog { background: #1a1a2e; border: 1px solid #3a3a5a; border-radius: 12px; padding: 24px; width: 380px; max-width: 90vw; }
         .edit-dialog h3 { margin-bottom: 12px; color: #fff; }
-        .edit-dialog input { width: 100%; padding: 10px; background: #0a0a1a; border: 1px solid #3a3a5a; border-radius: 6px; color: #fff; font-size: 14px; margin-bottom: 16px; }
+        .edit-dialog label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
+        .edit-dialog input { width: 100%; padding: 10px; background: #0a0a1a; border: 1px solid #3a3a5a; border-radius: 6px; color: #fff; font-size: 14px; margin-bottom: 12px; }
         .edit-dialog input:focus { outline: none; border-color: #5a5a8a; }
         .edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
         .btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; border: none; }
@@ -76,9 +90,12 @@ HTML_TEMPLATE = """
     <div class="grid" id="grid"></div>
     <div class="edit-overlay" id="editOverlay" onclick="if(event.target===this)closeEdit()">
         <div class="edit-dialog">
-            <h3>Edit Display Name</h3>
+            <h3>Edit Service</h3>
             <div style="font-size:12px;color:#888;margin-bottom:10px;">Container: <span id="editContainerName" style="color:#ccc;"></span></div>
-            <input id="editInput" placeholder="Enter display name..." onkeydown="if(event.key==='Enter')saveName()">
+            <label>Display Name</label>
+            <input id="editInput" placeholder="Enter display name...">
+            <label>URL / Address</label>
+            <input id="editUrlInput" placeholder="e.g. http://192.168.1.150:8080">
             <div class="edit-actions">
                 <button class="btn btn-reset" onclick="resetName()">Reset</button>
                 <button class="btn btn-cancel" onclick="closeEdit()">Cancel</button>
@@ -88,15 +105,18 @@ HTML_TEMPLATE = """
     </div>
     <script>
         let displayNames = {};
+        let containerUrls = {};
         let currentEditContainer = null;
 
         async function loadContainers() {
-            const [containersRes, namesRes] = await Promise.all([
+            const [containersRes, namesRes, urlsRes] = await Promise.all([
                 fetch('/api/containers'),
-                fetch('/api/display-names')
+                fetch('/api/display-names'),
+                fetch('/api/container-urls')
             ]);
             const containers = await containersRes.json();
             displayNames = await namesRes.json();
+            containerUrls = await urlsRes.json();
 
             const grid = document.getElementById('grid');
             grid.innerHTML = '';
@@ -104,24 +124,33 @@ HTML_TEMPLATE = """
             let healthy = 0, unhealthy = 0, unknown = 0;
             containers.forEach(c => {
                 const displayName = displayNames[c.name] || c.name;
+                const customUrl = containerUrls[c.name] || '';
                 const portsDisplay = c.ports.replace(/\s+/g, ' ') || 'no ports';
+                
+                // Build click target URL: custom URL > auto-detected port > none
+                let clickUrl = customUrl;
+                if (!clickUrl) {
+                    const match = c.ports.match(/0\.0\.0\.0:(\d+)->/);
+                    if (match) clickUrl = 'http://192.168.1.150:' + match[1];
+                }
+                
+                const urlDisplay = customUrl || (clickUrl || 'no address');
+                
                 const box = document.createElement('div');
                 box.className = 'box unknown';
                 box.id = 'box-' + c.name;
                 box.innerHTML = `
-                    <button class="edit-btn" onclick="event.stopPropagation();openEdit('${c.name.replace(/'/g, "\\'")}')" title="Edit name">✎</button>
+                    <button class="edit-btn" onclick="event.stopPropagation();openEdit('${c.name.replace(/'/g, "\\'")}')" title="Edit service">✎</button>
                     <div class="name">${escapeHtml(displayName)}</div>
                     ${displayName !== c.name ? `<div class="orig-name">${escapeHtml(c.name)}</div>` : ''}
-                    <div class="port">${escapeHtml(portsDisplay)}</div>
+                    <div class="port">${escapeHtml(urlDisplay)}</div>
                     <div class="status-text"><span class="status-dot"></span>checking...</div>
                 `;
-                const match = c.ports.match(/0\\.0\\.0\\.0:(\\d+)->/);
-                if (match) {
-                    const port = match[1];
+                if (clickUrl) {
                     box.style.cursor = 'pointer';
                     box.onclick = (e) => {
                         if (e.target.classList.contains('edit-btn')) return;
-                        window.open('http://192.168.1.150:' + port, '_blank');
+                        window.open(clickUrl, '_blank');
                     };
                 } else {
                     box.style.cursor = 'default';
@@ -158,6 +187,7 @@ HTML_TEMPLATE = """
             currentEditContainer = name;
             document.getElementById('editContainerName').textContent = name;
             document.getElementById('editInput').value = displayNames[name] || '';
+            document.getElementById('editUrlInput').value = containerUrls[name] || '';
             document.getElementById('editOverlay').classList.add('active');
             setTimeout(() => document.getElementById('editInput').focus(), 100);
         }
@@ -169,19 +199,30 @@ HTML_TEMPLATE = """
 
         async function saveName() {
             const newName = document.getElementById('editInput').value.trim();
+            const newUrl = document.getElementById('editUrlInput').value.trim();
             if (!currentEditContainer) return;
-            await fetch('/api/display-names', {
-                method: 'PUT',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({container: currentEditContainer, display_name: newName || null})
-            });
+            await Promise.all([
+                fetch('/api/display-names', {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({container: currentEditContainer, display_name: newName || null})
+                }),
+                fetch('/api/container-urls', {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({container: currentEditContainer, url: newUrl || null})
+                })
+            ]);
             closeEdit();
             loadContainers();
         }
 
         async function resetName() {
             if (!currentEditContainer) return;
-            await fetch('/api/display-names/' + encodeURIComponent(currentEditContainer), {method: 'DELETE'});
+            await Promise.all([
+                fetch('/api/display-names/' + encodeURIComponent(currentEditContainer), {method: 'DELETE'}),
+                fetch('/api/container-urls/' + encodeURIComponent(currentEditContainer), {method: 'DELETE'})
+            ]);
             closeEdit();
             loadContainers();
         }
@@ -267,6 +308,30 @@ def delete_display_name(name):
     names = load_display_names()
     names.pop(name, None)
     save_display_names(names)
+    return jsonify({'ok': True})
+
+@app.route('/api/container-urls', methods=['GET', 'PUT'])
+def container_urls():
+    if request.method == 'GET':
+        return jsonify(load_container_urls())
+    elif request.method == 'PUT':
+        data = request.get_json()
+        if not data or 'container' not in data:
+            return jsonify({'error': 'Missing container field'}), 400
+        urls = load_container_urls()
+        container = data['container']
+        if data.get('url'):
+            urls[container] = data['url']
+        else:
+            urls.pop(container, None)
+        save_container_urls(urls)
+        return jsonify({'ok': True})
+
+@app.route('/api/container-urls/<name>', methods=['DELETE'])
+def delete_container_url(name):
+    urls = load_container_urls()
+    urls.pop(name, None)
+    save_container_urls(urls)
     return jsonify({'ok': True})
 
 if __name__ == '__main__':
