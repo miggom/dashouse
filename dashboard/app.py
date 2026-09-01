@@ -241,7 +241,7 @@ def index():
 @app.route('/api/containers')
 def get_containers():
     try:
-        output = subprocess.check_output(['docker', 'ps', '--format', '{{.Names}}\t{{.Ports}}'], stderr=subprocess.DEVNULL)
+        output = subprocess.check_output(['docker', 'ps', '--format', '{{.Names}}\t{{.Ports}}'], stderr=subprocess.DEVNULL, timeout=5)
         lines = output.decode('utf-8').strip().split('\n')
         containers = []
         for line in lines:
@@ -258,7 +258,7 @@ def health_check(name):
         # Get host ports from container inspection
         inspect = subprocess.check_output(
             ['docker', 'inspect', '-f', '{{range $p, $c := .NetworkSettings.Ports}}{{range $c}}{{(index . "HostPort")}} {{end}}{{end}}', name],
-            stderr=subprocess.DEVNULL
+            stderr=subprocess.DEVNULL, timeout=5
         )
         ports_str = inspect.decode('utf-8').strip()
         
