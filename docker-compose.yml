@@ -4,9 +4,9 @@ services:
       context: .
       dockerfile: docker/Dockerfile.dashboard
     ports:
-      - "3000:3000"
+      - "{PORT}:3000"
     volumes:
-      - ./data:/app/data
+      - {VOLUME_DATA_PATH}:/app/data
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       - FLASK_ENV=production

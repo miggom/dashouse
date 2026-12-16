@@ -2,6 +2,8 @@
 .env
 .env.local
 .env.*.local
+*.env
+context.md
 
 # Node
 node_modules/
@@ -60,10 +62,6 @@ vendor/bundle/
 # Docker
 docker-compose.override.yml
 .docker/
-
-# Miscellaneous
-.env
-*.env
 
 # Runtime data
 data/
