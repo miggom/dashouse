@@ -45,6 +45,7 @@ ENV/
 target/
 *.jar
 *.class
+*context.md
 
 # Go
 go.mod
@@ -65,4 +66,4 @@ docker-compose.override.yml
 
 # Runtime data
 data/
-context.md
+
