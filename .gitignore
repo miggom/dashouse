@@ -67,3 +67,6 @@ docker-compose.override.yml
 # Runtime data
 data/
 
+
+# UI test deployment data
+data-ui/
