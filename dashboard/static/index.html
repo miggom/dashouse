@@ -94,7 +94,7 @@
   /* Filters */
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 0 0; }
   .filters + .filters { padding-top: 10px; }
-  .filters .label { font-size: 11.5px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; min-width: 70px; }
+  .filters .label { line-height: 32px; font-size: 11.5px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; min-width: 70px; }
   .chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; transition: all .15s; }
   .chip:hover { border-color: var(--border-strong); color: var(--text); }
   .chip .n { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -102,6 +102,9 @@
   .chip.active .n { color: color-mix(in srgb, var(--accent-text) 65%, transparent); }
   .chip:disabled { opacity: .4; cursor: not-allowed; }
   .filters .spacer { flex: 1; }
+  .dash-main > .filters:first-child { align-items: flex-start; }
+  .view-col { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .view-row { display: flex; gap: 8px; align-items: center; }
   .select { height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); padding: 0 28px 0 10px; font-size: 13px; color: var(--text-2); cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238a8a93' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
   .seg button { border: 0; background: transparent; height: 30px; padding: 0 10px; cursor: pointer; color: var(--text-3); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; }
@@ -250,6 +253,9 @@
   .cs-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .cs-row .u { font-family: var(--mono); font-size: 11px; color: var(--text-2); white-space: nowrap; }
   .cs-row .mini-btn { width: 26px; height: 26px; }
+  .cs-row.stop { background: var(--stop-chip); }
+  .cs-row.stop:hover { border-color: var(--red); }
+  .cs-row .u.muted { color: var(--text-3); font-style: italic; font-family: inherit; }
 
   /* Settings */
   .settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; padding: 8px 0 48px; align-items: start; }
@@ -336,6 +342,9 @@
   .gnode text.s { fill: var(--text-3); font-size: 11px; font-weight: 500; font-family: var(--mono); }
   .gnode.stop text { fill: var(--text-2); }
   .gnode circle.st { stroke: var(--surface); stroke-width: 2; }
+  .gnode.reach rect { stroke-width: 2.5; fill: color-mix(in srgb, var(--green) 22%, var(--surface)); }
+  .gnode .rbadge rect { fill: var(--green); stroke: none; }
+  .gnode .rbadge text { fill: #fff; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; }
   .gnode.click { cursor: pointer; }
   .gnode.click:hover rect { stroke-width: 2.5; filter: drop-shadow(0 4px 10px rgba(22,163,74,.35)); }
   .gnet circle { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.5; }
@@ -418,29 +427,29 @@
   <aside class="sidebar" id="catSidebar"></aside>
   <div class="dash-main">
   <div class="filters">
-    <span id="compactNote" class="compact-note"><span class="dot g"></span>Compact: running &amp; reachable only</span>
-    <span id="statusGroup" style="display:contents">
     <span class="label">Status</span>
     <button class="chip active" data-filter="all">All <span class="n" id="cAll">0</span></button>
     <button class="chip" data-filter="running"><span class="dot g"></span>Running <span class="n" id="cRunning">0</span></button>
     <button class="chip" data-filter="stopped"><span class="dot r"></span>Stopped <span class="n" id="cStopped">0</span></button>
     <button class="chip" data-filter="ports">With ports <span class="n" id="cPorts">0</span></button>
-    <label class="switch" title="Show only running containers"><input type="checkbox" id="hideStopped"><span class="track"></span>Hide stopped</label>
-    </span>
+    <label class="switch" title="Only containers whose IP + port answers"><input type="checkbox" id="reachOnly"><span class="track"></span>Show reachable</label>
     <span class="spacer"></span>
-    <select class="select" id="sort" title="Sort">
-      <option value="status">Sort: status</option>
-      <option value="name">Sort: name</option>
-      <option value="port">Sort: port</option>
-    </select>
+    <div class="view-col">
+    <div class="view-row">
     <div class="seg" role="group" aria-label="View">
       <button data-view="grid" title="Grid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="t">Grid</span></button>
       <button data-view="list" title="List"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span class="t">List</span></button>
       <button data-view="stacks" title="Stacks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span class="t">Stacks</span></button>
     </div>
-    <div class="seg" role="group" aria-label="Density" id="densitySeg">
-      <button data-density="compact" title="Compact: running &amp; reachable only">Compact</button>
-      <button data-density="full" title="Full details, all containers">Full</button>
+    </div>
+    <div class="view-row">
+    <select class="select" id="sort" title="Sort">
+      <option value="status">Sort: status</option>
+      <option value="name">Sort: name</option>
+      <option value="port">Sort: port</option>
+    </select>
+    <label class="switch" title="Small cards: name, IP + port, edit"><input type="checkbox" id="compactToggle"><span class="track"></span>Compact</label>
+    </div>
     </div>
   </div>
 
@@ -546,11 +555,12 @@
     </div>
     <div class="modal-body">
       <div class="legend">
-        <span><span class="dot g"></span>Running</span>
+        <span><span class="dot g"></span>Running + reachable (IP:port answers)</span>
+        <span><span class="dot a"></span>Running, not reachable</span>
         <span><span class="dot r"></span>Stopped (disconnected)</span>
         <span><span class="ln"></span>Network link</span>
         <span><span class="ln d"></span>depends_on</span>
-        <span style="margin-left:auto;color:var(--text-3)">Click a running container with a port to open it</span>
+        <span style="margin-left:auto;color:var(--text-3)">Click a REACHABLE container to open it</span>
       </div>
       <div class="graph-wrap"><svg id="gSvg"></svg></div>
     </div>
@@ -596,9 +606,9 @@
     containers: [], names: {}, urls: {}, health: {},
     config: { tags: [], categories: [], containerTags: {}, defaultContainers: [] },
     filter: 'all', q: '',
-    density: localStorage.getItem('dh-density') || 'compact',
+    density: localStorage.getItem('dh-density') === 'full' ? 'full' : 'compact',
+    reachOnly: localStorage.getItem('dh-reach') !== '0',
     catOff: new Set(JSON.parse(localStorage.getItem('dh-cats-off') || '[]')),
-    hideStopped: localStorage.getItem('dh-hide-stopped') === '1',
     sort: localStorage.getItem('dh-sort') || 'status',
     view: localStorage.getItem('dh-view') || 'grid',
     healthAt: 0,
@@ -718,11 +728,10 @@
       const h = {};
       state.containers.forEach((c) => { h[c.name] = (c.state && c.state !== 'running') ? { status: 'stopped' } : (d[c.name] || { status: 'unreachable', reachable: false }); });
       state.health = h; state.healthAt = Date.now();
-      if (state.density === 'compact' && state.route === 'dash') renderDash();
-      else state.containers.forEach((c) => updateReach(c.name));
+      render();
     }).catch((e) => console.error(e));
   }
-  // compact mode: running + reachable. Before the first health result, show running ones with a LAN port.
+  // reachable = IP + port answers. Before the first health result, assume running ones with a LAN port are.
   function isUp(c) {
     if (!c.running) return false;
     const h = state.health[c.name];
@@ -751,18 +760,19 @@
     const q = state.q.toLowerCase();
     return all.filter((c) => {
       if (state.catOff.has(c.cat.id)) return false;
-      if (state.density === 'compact') { if (!isUp(c)) return false; }
-      else {
-        if (state.hideStopped && !c.running) return false;
-        if (state.filter === 'running' && !c.running) return false;
-        if (state.filter === 'stopped' && c.running) return false;
-        if (state.filter === 'ports' && !c.published.length) return false;
-      }
+      if (!passesStatus(c)) return false;
       if (!q) return true;
       return [c.name, c.display, c.image, c.url, c.stack, c.service, c.cat.name,
         Object.entries(c.tags).map(([k, v]) => k + ':' + v + ' ' + v).join(' '),
         c.ports.map((p) => p.host + ' ' + p.container).join(' ')].join(' ').toLowerCase().includes(q);
     });
+  }
+  function passesStatus(c) {
+    if (state.reachOnly && !isUp(c)) return false;
+    if (state.filter === 'running' && !c.running) return false;
+    if (state.filter === 'stopped' && c.running) return false;
+    if (state.filter === 'ports' && !c.published.length) return false;
+    return true;
   }
   function sortList(list) {
     const byName = (a, b) => a.display.localeCompare(b.display);
@@ -784,18 +794,15 @@
     $('cRunning').textContent = running;
     $('cStopped').textContent = all.length - running;
     $('cPorts').textContent = all.filter((c) => c.published.length).length;
-    document.querySelector('.chip[data-filter="stopped"]').disabled = state.hideStopped;
-    $('hideStopped').checked = state.hideStopped;
+    $('reachOnly').checked = state.reachOnly;
 
     const compact = state.density === 'compact';
-    $('statusGroup').hidden = compact; $('statusGroup').style.display = compact ? 'none' : 'contents';
-    $('compactNote').hidden = !compact;
-    document.querySelectorAll('#densitySeg button').forEach((b) => b.classList.toggle('active', b.dataset.density === state.density));
+    $('compactToggle').checked = compact;
 
     // category sidebar (multi-select, all on by default)
     const cats = categories();
     const counts = {};
-    const visible = (c) => compact ? isUp(c) : (!state.hideStopped || c.running);
+    const visible = passesStatus;
     all.forEach((c) => { if (visible(c)) counts[c.cat.id] = (counts[c.cat.id] || 0) + 1; });
     const allOn = cats.every((k) => !state.catOff.has(k.id));
     const someOn = cats.some((k) => !state.catOff.has(k.id));
@@ -836,25 +843,34 @@
     }
   }
   function emptyHtml(total) {
-    const hint = state.density === 'compact' ? 'Compact shows running &amp; reachable containers only. Switch to <b>Full</b> to see everything.' : 'Try another filter or search term.';
+    const hint = state.reachOnly && state.filter === 'stopped' ? 'Stopped containers are never reachable. Turn off <b>Show reachable</b> to list them.'
+      : state.reachOnly ? 'Only reachable containers are shown. Turn off <b>Show reachable</b> to see the rest.' : 'Try another filter or search term.';
     return '<div class="empty"><b>No containers match</b>' + (total ? hint : 'Docker returned no containers.') + '</div>';
   }
   function compactCardHtml(c) {
-    const checking = !state.healthAt;
-    return '<article class="card running compact-card' + (c.url ? '' : ' no-link') + '" tabindex="0" data-name="' + esc(c.name) + '"' + (c.url ? ' data-url="' + esc(c.url) + '"' : '') + ' title="' + esc(c.name + (c.url ? ' · ' + c.url : '')) + '">' +
-      '<span class="dot ' + (checking ? 'n' : 'g') + '"></span>' +
+    const st = dotState(c);
+    const clickable = c.running && c.url;
+    return '<article class="card ' + (c.running ? 'running' : 'stopped') + ' compact-card' + (clickable ? '' : ' no-link') + '" tabindex="0" data-name="' + esc(c.name) + '"' + (clickable ? ' data-url="' + esc(c.url) + '"' : '') + ' title="' + esc(c.name + ' · ' + st.t + (c.url ? ' · ' + c.url : '')) + '">' +
+      '<span class="dot ' + st.d + '"></span>' +
       '<div class="cc-main"><div class="cc-name">' + esc(c.display) + '</div><div class="cc-url">' + esc(c.url ? c.url.replace(/^https?:\/\//, '') : 'no address') + '</div></div>' +
       '<button class="mini-btn" data-edit title="Edit (E)">' + ICONS.edit + '</button>' +
     '</article>';
   }
+  function dotState(c) {
+    if (!c.running) return { d: 'r', t: c.stateLabel };
+    if (!state.healthAt) return { d: 'n', t: 'checking' };
+    return isUp(c) ? { d: 'g', t: 'reachable' } : { d: 'a', t: 'running, not reachable' };
+  }
   function stackCompactHtml(g) {
     const name = g.stack || 'Standalone';
-    return '<article class="stack-card compact up" tabindex="0" data-stack="' + esc(g.stack) + '">' +
+    const reach = g.all.filter(isUp).length;
+    const cls = g.run === g.all.length ? 'up' : g.run === 0 ? 'down' : 'partial';
+    return '<article class="stack-card compact ' + cls + '" tabindex="0" data-stack="' + esc(g.stack) + '">' +
       '<div class="sh"><div class="ic">' + (g.stack ? ICONS.layers : ICONS.box) + '</div>' +
-        '<div style="flex:1;min-width:0"><h3>' + esc(name) + '</h3><div class="cnt">' + g.items.length + ' reachable · ' + g.run + '/' + g.all.length + ' running</div></div>' +
+        '<div style="flex:1;min-width:0"><h3>' + esc(name) + '</h3><div class="cnt">' + g.run + '/' + g.all.length + ' running · ' + reach + ' reachable</div></div>' +
         '<button class="mini-btn" title="View graph">' + ICONS.graph + '</button></div>' +
-      g.items.map((c) => '<div class="cs-row" data-row-url="' + esc(c.url) + '" title="' + esc(c.name) + '"><span class="dot g"></span><span class="nm">' + esc(c.service && g.stack ? c.service : c.display) + '</span>' +
-        '<span class="u">' + esc(c.url.replace(/^https?:\/\//, '')) + '</span><button class="mini-btn" data-row-edit="' + esc(c.name) + '" title="Edit">' + ICONS.edit + '</button></div>').join('') +
+      g.items.map((c) => { const st = dotState(c); return '<div class="cs-row' + (c.running ? '' : ' stop') + '" data-row-url="' + esc(c.running ? c.url : '') + '" title="' + esc(c.name + ' · ' + st.t) + '"><span class="dot ' + st.d + '"></span><span class="nm">' + esc(c.service && g.stack ? c.service : c.display) + '</span>' +
+        (c.url ? '<span class="u">' + esc(c.url.replace(/^https?:\/\//, '')) + '</span>' : '<span class="u muted">no address</span>') + '<button class="mini-btn" data-row-edit="' + esc(c.name) + '" title="Edit">' + ICONS.edit + '</button></div>'; }).join('') +
     '</article>';
   }
 
@@ -949,14 +965,15 @@
     const items = state.containers.filter((c) => (c.stack || '') === stack).map(enrich).sort((a, b) => a.display.localeCompare(b.display));
     const run = items.filter((c) => c.running).length;
     $('gTitle').textContent = stack || 'Standalone containers';
-    $('gSub').textContent = run + ' of ' + items.length + ' running' + (stack ? ' · category ' + stackCat(stack).name : '');
+    $('gSub').textContent = run + ' of ' + items.length + ' running · ' + items.filter(isUp).length + ' reachable' + (stack ? ' · category ' + stackCat(stack).name : '');
 
     const nodes = [], edges = [], idx = {};
     const add = (n) => { idx[n.id] = nodes.length; nodes.push(n); return n; };
     items.forEach((c) => {
       const label = c.service || c.display;
-      const sub = c.running ? (c.published[0] ? ':' + c.published[0].host + ' → ' + c.published[0].container : 'internal') : c.stateLabel;
-      const w = Math.max(130, Math.max(label.length * 7.4, sub.length * 6.6) + 44);
+      const up = isUp(c);
+      const sub = !c.running ? c.stateLabel : up ? (c.url || '').replace(/^https?:\/\//, '') : (c.published.length ? 'no response' : 'internal');
+      const w = Math.max(140, Math.max(label.length * 7.6 + (up ? 100 : 0), sub.length * 6.6) + 44);
       add({ id: 'c:' + c.name, kind: 'c', c, label, sub, w, h: 48 });
     });
     const nets = new Map();
@@ -1005,14 +1022,14 @@
         '<text y="34" text-anchor="middle">' + esc(n.label) + '</text></g>';
     });
     nodes.filter((n) => n.kind === 'c').forEach((n) => {
-      const c = n.c, click = c.running && c.url;
-      out += '<g class="gnode ' + (c.running ? 'run' : 'stop') + (click ? ' click' : '') + '" data-gname="' + esc(c.name) + '" transform="translate(' + (n.x - n.w / 2) + ',' + (n.y - n.h / 2) + ')">' +
+      const c = n.c, up = isUp(c), click = up && c.url;
+      out += '<g class="gnode ' + (c.running ? 'run' : 'stop') + (up ? ' reach' : '') + (click ? ' click' : '') + '" data-gname="' + esc(c.name) + '" transform="translate(' + (n.x - n.w / 2) + ',' + (n.y - n.h / 2) + ')">' +
         '<title>' + esc(c.name) + ' · ' + esc(c.status || c.stateLabel) + (click ? ' · click to open ' + esc(c.url) : '') + '</title>' +
         '<rect width="' + n.w + '" height="' + n.h + '" rx="10"/>' +
-        '<circle class="st" cx="16" cy="' + n.h / 2 + '" r="5" fill="' + (c.running ? 'var(--green)' : 'var(--red)') + '"/>' +
+        '<circle class="st" cx="16" cy="' + n.h / 2 + '" r="5" fill="' + (!c.running ? 'var(--red)' : up ? 'var(--green)' : 'var(--amber)') + '"/>' +
         '<text x="30" y="20">' + esc(n.label) + '</text>' +
         '<text class="s" x="30" y="36">' + esc(n.sub) + '</text>' +
-        (click ? '<path d="M' + (n.w - 20) + ' 14h6v6M' + (n.w - 14) + ' 14l-7 7" stroke="var(--green)" stroke-width="1.6" fill="none" stroke-linecap="round"/>' : '') +
+        (up ? '<g class="rbadge" transform="translate(' + (n.w - 94) + ',8)"><rect width="86" height="17" rx="8.5"/><text x="43" y="12" text-anchor="middle">REACHABLE ↗</text></g>' : '') +
       '</g>';
     });
     svg.innerHTML = out;
@@ -1153,14 +1170,11 @@
       saveCatOff();
     }
   });
-  document.querySelectorAll('#densitySeg button').forEach((b) => b.addEventListener('click', () => {
-    state.density = b.dataset.density; localStorage.setItem('dh-density', state.density); render();
-  }));
-  $('hideStopped').addEventListener('change', (e) => {
-    state.hideStopped = e.target.checked;
-    localStorage.setItem('dh-hide-stopped', state.hideStopped ? '1' : '0');
-    if (state.hideStopped && state.filter === 'stopped') document.querySelector('.chip[data-filter="all"]').click();
-    else render();
+  $('compactToggle').addEventListener('change', (e) => {
+    state.density = e.target.checked ? 'compact' : 'full'; localStorage.setItem('dh-density', state.density); render();
+  });
+  $('reachOnly').addEventListener('change', (e) => {
+    state.reachOnly = e.target.checked; localStorage.setItem('dh-reach', state.reachOnly ? '1' : '0'); render();
   });
   $('q').addEventListener('input', (e) => { state.q = e.target.value.trim(); if (state.route !== 'dash') location.hash = '#/'; render(); });
   $('sort').value = state.sort;
