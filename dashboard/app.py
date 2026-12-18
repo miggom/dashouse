@@ -6,6 +6,8 @@ import json
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse
 
 app = Flask(__name__)
 CORS(app)
@@ -209,6 +211,78 @@ def health_check(name):
         return jsonify({'reachable': reachable, 'status': 'healthy' if reachable else 'unreachable'})
     except Exception as e:
         return jsonify({'reachable': False, 'status': 'error', 'error': str(e)})
+
+def _port_open(host, port, timeout=1.5):
+    try:
+        with socket.create_connection((host, int(port)), timeout=timeout):
+            return True
+    except Exception:
+        return False
+
+
+def _host_ports(ports_str):
+    """Published TCP host ports reachable from the LAN (skip 127.0.0.1-only bindings)."""
+    out = []
+    for part in (ports_str or '').split(','):
+        part = part.strip()
+        if '->' not in part or not part.endswith('/tcp'):
+            continue
+        left = part.split('->', 1)[0]
+        ip, _, port = left.rpartition(':')
+        ip = ip.strip('[]')
+        if ip in ('127.0.0.1', '::1') or not port.isdigit():
+            continue
+        if port not in out:
+            out.append(port)
+    return out
+
+
+def _url_target(url):
+    try:
+        u = urlparse(url if '://' in url else 'http://' + url)
+        if not u.hostname:
+            return None
+        return u.hostname, u.port or (443 if u.scheme == 'https' else 80)
+    except Exception:
+        return None
+
+
+@app.route('/api/health-all')
+def health_all():
+    """Reachability of every running container, checked in parallel.
+    A custom URL is checked first; otherwise the published host ports on HEALTH_HOST."""
+    try:
+        out = subprocess.check_output(['docker', 'ps', '--format', '{{.Names}}\t{{.Ports}}'],
+                                      stderr=subprocess.DEVNULL, timeout=5).decode()
+    except Exception:
+        return jsonify({})
+    urls = load_container_urls()
+    jobs = {}
+    for line in out.strip().split('\n'):
+        if '\t' not in line:
+            continue
+        name, ports = line.split('\t', 1)
+        targets = []
+        if urls.get(name):
+            t = _url_target(urls[name])
+            if t:
+                targets.append(t)
+        targets += [(HEALTH_HOST, p) for p in _host_ports(ports)]
+        jobs[name] = targets
+
+    def check(item):
+        name, targets = item
+        if not targets:
+            return name, {'reachable': False, 'status': 'no-ports'}
+        for host, port in targets:
+            if _port_open(host, port):
+                return name, {'reachable': True, 'status': 'healthy', 'target': '%s:%s' % (host, port)}
+        return name, {'reachable': False, 'status': 'unreachable'}
+
+    with ThreadPoolExecutor(max_workers=32) as ex:
+        result = dict(ex.map(check, jobs.items()))
+    return jsonify(result)
+
 
 @app.route('/api/display-names', methods=['GET', 'PUT'])
 def display_names():

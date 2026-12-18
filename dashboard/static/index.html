@@ -209,6 +209,48 @@
   .skel { height: 190px; border-radius: var(--radius); border: 1px solid var(--border); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
   @keyframes shimmer { to { background-position: -200% 0; } }
 
+  /* Layout with category sidebar */
+  .dash-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 14px; }
+  .sidebar { position: sticky; top: 80px; display: grid; gap: 2px; }
+  .side-title { font-size: 11.5px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 6px 10px 8px; }
+  .side-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--text-2); font-weight: 500; user-select: none; }
+  .side-item:hover { background: var(--surface-2); color: var(--text); }
+  .side-item input { width: 15px; height: 15px; accent-color: var(--accent); flex: none; margin: 0; }
+  .side-item .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .side-item .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-item .n { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .side-item.off .nm { color: var(--text-3); }
+  .side-item.all { font-weight: 600; color: var(--text); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; margin-bottom: 4px; }
+  .side-link { font-size: 12.5px; color: var(--text-3); padding: 10px 10px 0; }
+  .side-link:hover { color: var(--text); text-decoration: underline; }
+  .dash-main { min-width: 0; }
+  .dash-main .filters:first-child { padding-top: 0; }
+  .compact-note { font-size: 12.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Compact cards */
+  .grid.compact { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .grid.list.compact { grid-template-columns: 1fr; gap: 6px; }
+  .card.compact-card, .grid.list .card.compact-card { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 11px 8px 11px 14px; min-height: 60px; border-radius: 11px; }
+  .compact-card .cc-main { flex: 1; min-width: 0; }
+  .grid.list .card.compact-card { min-height: 0; padding: 6px 6px 6px 14px; }
+  .grid.list.compact { gap: 4px; }
+  .compact-stacks { align-items: start; }
+  .compact-card .cc-name { font-weight: 650; font-size: 14px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .compact-card .cc-url { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
+  .grid.list .compact-card .cc-main { display: flex; align-items: baseline; gap: 16px; }
+  .grid.list .compact-card .cc-name { flex: 0 0 300px; }
+  .compact-card .mini-btn { opacity: .55; }
+  .compact-card:hover .mini-btn, .compact-card:focus-visible .mini-btn { opacity: 1; }
+  .stack-card.compact { padding: 12px; gap: 8px; }
+  .stack-card.compact .sh .ic { width: 30px; height: 30px; border-radius: 8px; }
+  .stack-card.compact .sh .ic svg { width: 16px; height: 16px; }
+  .stack-card.compact h3 { font-size: 14px; }
+  .cs-row { display: flex; align-items: center; gap: 8px; padding: 5px 4px 5px 8px; border-radius: 8px; background: var(--run-chip); border: 1px solid color-mix(in srgb, var(--text) 7%, transparent); font-size: 12.5px; }
+  .cs-row:hover { border-color: var(--green); }
+  .cs-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .cs-row .u { font-family: var(--mono); font-size: 11px; color: var(--text-2); white-space: nowrap; }
+  .cs-row .mini-btn { width: 26px; height: 26px; }
+
   /* Settings */
   .settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; padding: 8px 0 48px; align-items: start; }
   .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -312,6 +354,11 @@
 
   @media (max-width: 980px) {
     .settings { grid-template-columns: 1fr; }
+    .dash-layout { grid-template-columns: 1fr; gap: 12px; }
+    .sidebar { position: static; display: flex; flex-wrap: wrap; gap: 4px; }
+    .side-title, .side-link { display: none; }
+    .side-item, .side-item.all { border: 1px solid var(--border); border-radius: 999px; margin: 0; padding: 5px 10px; }
+    .grid.list .compact-card .cc-main { display: block; }
     .stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .grid.list .card { grid-template-columns: 1fr; gap: 10px; }
     .grid.list .card-body { grid-template-columns: 1fr; gap: 8px; }
@@ -367,13 +414,19 @@
     </div>
   </section>
 
+  <div class="dash-layout">
+  <aside class="sidebar" id="catSidebar"></aside>
+  <div class="dash-main">
   <div class="filters">
+    <span id="compactNote" class="compact-note"><span class="dot g"></span>Compact: running &amp; reachable only</span>
+    <span id="statusGroup" style="display:contents">
     <span class="label">Status</span>
     <button class="chip active" data-filter="all">All <span class="n" id="cAll">0</span></button>
     <button class="chip" data-filter="running"><span class="dot g"></span>Running <span class="n" id="cRunning">0</span></button>
     <button class="chip" data-filter="stopped"><span class="dot r"></span>Stopped <span class="n" id="cStopped">0</span></button>
     <button class="chip" data-filter="ports">With ports <span class="n" id="cPorts">0</span></button>
     <label class="switch" title="Show only running containers"><input type="checkbox" id="hideStopped"><span class="track"></span>Hide stopped</label>
+    </span>
     <span class="spacer"></span>
     <select class="select" id="sort" title="Sort">
       <option value="status">Sort: status</option>
@@ -385,11 +438,16 @@
       <button data-view="list" title="List"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span class="t">List</span></button>
       <button data-view="stacks" title="Stacks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span class="t">Stacks</span></button>
     </div>
+    <div class="seg" role="group" aria-label="Density" id="densitySeg">
+      <button data-density="compact" title="Compact: running &amp; reachable only">Compact</button>
+      <button data-density="full" title="Full details, all containers">Full</button>
+    </div>
   </div>
-  <div class="filters" id="catFilters" hidden></div>
 
   <div class="count-line" id="countLine"></div>
   <div class="content" id="content"><div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>
+  </div>
+  </div>
 </main>
 
 <!-- ============ SETTINGS ============ -->
@@ -537,10 +595,13 @@
   const state = {
     containers: [], names: {}, urls: {}, health: {},
     config: { tags: [], categories: [], containerTags: {}, defaultContainers: [] },
-    filter: 'all', q: '', category: 'all',
+    filter: 'all', q: '',
+    density: localStorage.getItem('dh-density') || 'compact',
+    catOff: new Set(JSON.parse(localStorage.getItem('dh-cats-off') || '[]')),
     hideStopped: localStorage.getItem('dh-hide-stopped') === '1',
     sort: localStorage.getItem('dh-sort') || 'status',
     view: localStorage.getItem('dh-view') || 'grid',
+    healthAt: 0,
     route: 'dash', modal: null, lastUpdate: null, loading: false, graphStack: null
   };
   $('hostLabel').textContent = HOST;
@@ -653,11 +714,20 @@
   }
 
   function checkAllHealth() {
-    state.containers.forEach((c) => {
-      if (c.state && c.state !== 'running') { state.health[c.name] = { status: 'stopped' }; return; }
-      fetch('/api/health/' + encodeURIComponent(c.name)).then((r) => r.json())
-        .then((d) => { state.health[c.name] = d; updateReach(c.name); }).catch(() => {});
-    });
+    api('/api/health-all').then((d) => {
+      const h = {};
+      state.containers.forEach((c) => { h[c.name] = (c.state && c.state !== 'running') ? { status: 'stopped' } : (d[c.name] || { status: 'unreachable', reachable: false }); });
+      state.health = h; state.healthAt = Date.now();
+      if (state.density === 'compact' && state.route === 'dash') renderDash();
+      else state.containers.forEach((c) => updateReach(c.name));
+    }).catch((e) => console.error(e));
+  }
+  // compact mode: running + reachable. Before the first health result, show running ones with a LAN port.
+  function isUp(c) {
+    if (!c.running) return false;
+    const h = state.health[c.name];
+    if (h && state.healthAt) return !!h.reachable;
+    return !!c.custom || c.published.some((p) => !p.local && p.proto === 'tcp');
   }
   function reachHtml(name) {
     const h = state.health[name];
@@ -680,11 +750,14 @@
   function filtered(all) {
     const q = state.q.toLowerCase();
     return all.filter((c) => {
-      if (state.hideStopped && !c.running) return false;
-      if (state.filter === 'running' && !c.running) return false;
-      if (state.filter === 'stopped' && c.running) return false;
-      if (state.filter === 'ports' && !c.published.length) return false;
-      if (state.category !== 'all' && c.cat.id !== state.category) return false;
+      if (state.catOff.has(c.cat.id)) return false;
+      if (state.density === 'compact') { if (!isUp(c)) return false; }
+      else {
+        if (state.hideStopped && !c.running) return false;
+        if (state.filter === 'running' && !c.running) return false;
+        if (state.filter === 'stopped' && c.running) return false;
+        if (state.filter === 'ports' && !c.published.length) return false;
+      }
       if (!q) return true;
       return [c.name, c.display, c.image, c.url, c.stack, c.service, c.cat.name,
         Object.entries(c.tags).map(([k, v]) => k + ':' + v + ' ' + v).join(' '),
@@ -714,18 +787,25 @@
     document.querySelector('.chip[data-filter="stopped"]').disabled = state.hideStopped;
     $('hideStopped').checked = state.hideStopped;
 
-    // category chips
+    const compact = state.density === 'compact';
+    $('statusGroup').hidden = compact; $('statusGroup').style.display = compact ? 'none' : 'contents';
+    $('compactNote').hidden = !compact;
+    document.querySelectorAll('#densitySeg button').forEach((b) => b.classList.toggle('active', b.dataset.density === state.density));
+
+    // category sidebar (multi-select, all on by default)
     const cats = categories();
-    const cf = $('catFilters');
-    if (state.config.categories.length) {
-      if (!cats.some((k) => k.id === state.category)) state.category = 'all';
-      cf.hidden = false;
-      const counts = {};
-      all.forEach((c) => { if (!state.hideStopped || c.running) counts[c.cat.id] = (counts[c.cat.id] || 0) + 1; });
-      cf.innerHTML = '<span class="label">Category</span>' +
-        '<button class="chip' + (state.category === 'all' ? ' active' : '') + '" data-cat="all">All</button>' +
-        cats.map((k) => '<button class="chip' + (state.category === k.id ? ' active' : '') + '" data-cat="' + esc(k.id) + '"><span class="dot" style="background:' + esc(k.color) + '"></span>' + esc(k.name) + ' <span class="n">' + (counts[k.id] || 0) + '</span></button>').join('');
-    } else { cf.hidden = true; state.category = 'all'; }
+    const counts = {};
+    const visible = (c) => compact ? isUp(c) : (!state.hideStopped || c.running);
+    all.forEach((c) => { if (visible(c)) counts[c.cat.id] = (counts[c.cat.id] || 0) + 1; });
+    const allOn = cats.every((k) => !state.catOff.has(k.id));
+    const someOn = cats.some((k) => !state.catOff.has(k.id));
+    $('catSidebar').innerHTML = '<div class="side-title">Categories</div>' +
+      '<label class="side-item all"><input type="checkbox" data-cat-all' + (allOn ? ' checked' : '') + '><span class="nm">All categories</span><span class="n">' + all.filter(visible).length + '</span></label>' +
+      cats.map((k) => '<label class="side-item' + (state.catOff.has(k.id) ? ' off' : '') + '"><input type="checkbox" data-cat="' + esc(k.id) + '"' + (state.catOff.has(k.id) ? '' : ' checked') + '>' +
+        '<span class="sw" style="background:' + esc(k.color) + '"></span><span class="nm">' + esc(k.name) + '</span><span class="n">' + (counts[k.id] || 0) + '</span></label>').join('') +
+      '<a class="side-link" href="#/settings">Manage categories →</a>';
+    const allBox = document.querySelector('[data-cat-all]');
+    if (allBox) allBox.indeterminate = !allOn && someOn;
 
     const list = sortList(filtered(all));
     const content = $('content');
@@ -734,28 +814,48 @@
       const groups = groupStacks(list);
       $('countLine').textContent = groups.length + ' stacks · ' + list.length + ' containers';
       content.innerHTML = groups.length
-        ? '<div class="grid">' + groups.map(stackCardHtml).join('') + '</div>'
+        ? '<div class="grid' + (compact ? ' compact-stacks' : '') + '">' + groups.map(compact ? stackCompactHtml : stackCardHtml).join('') + '</div>'
         : '<div class="grid">' + emptyHtml(all.length) + '</div>';
       return;
     }
 
     $('countLine').textContent = list.length === all.length ? all.length + ' containers' : list.length + ' of ' + all.length + ' containers';
-    const gridCls = 'grid' + (state.view === 'list' ? ' list' : '');
+    const gridCls = 'grid' + (state.view === 'list' ? ' list' : '') + (compact ? ' compact' : '');
+    const cardFn = compact ? compactCardHtml : cardHtml;
     if (!list.length) { content.innerHTML = '<div class="' + gridCls + '">' + emptyHtml(all.length) + '</div>'; return; }
 
-    if (state.config.categories.length && state.category === 'all') {
-      content.innerHTML = cats.map((k) => {
+    if (state.config.categories.length) {
+      content.innerHTML = cats.filter((k) => !state.catOff.has(k.id)).map((k) => {
         const items = list.filter((c) => c.cat.id === k.id);
         if (!items.length) return '';
         return '<section class="section"><div class="section-head"><span class="bar" style="background:' + esc(k.color) + '"></span><h2>' + esc(k.name) + '</h2><span class="n">' + items.length + '</span></div>' +
-          '<div class="' + gridCls + '">' + items.map(cardHtml).join('') + '</div></section>';
+          '<div class="' + gridCls + '">' + items.map(cardFn).join('') + '</div></section>';
       }).join('');
     } else {
-      content.innerHTML = '<div class="' + gridCls + '">' + list.map(cardHtml).join('') + '</div>';
+      content.innerHTML = '<div class="' + gridCls + '">' + list.map(cardFn).join('') + '</div>';
     }
   }
   function emptyHtml(total) {
-    return '<div class="empty"><b>No containers match</b>' + (total ? 'Try another filter or search term.' : 'Docker returned no containers.') + '</div>';
+    const hint = state.density === 'compact' ? 'Compact shows running &amp; reachable containers only. Switch to <b>Full</b> to see everything.' : 'Try another filter or search term.';
+    return '<div class="empty"><b>No containers match</b>' + (total ? hint : 'Docker returned no containers.') + '</div>';
+  }
+  function compactCardHtml(c) {
+    const checking = !state.healthAt;
+    return '<article class="card running compact-card' + (c.url ? '' : ' no-link') + '" tabindex="0" data-name="' + esc(c.name) + '"' + (c.url ? ' data-url="' + esc(c.url) + '"' : '') + ' title="' + esc(c.name + (c.url ? ' · ' + c.url : '')) + '">' +
+      '<span class="dot ' + (checking ? 'n' : 'g') + '"></span>' +
+      '<div class="cc-main"><div class="cc-name">' + esc(c.display) + '</div><div class="cc-url">' + esc(c.url ? c.url.replace(/^https?:\/\//, '') : 'no address') + '</div></div>' +
+      '<button class="mini-btn" data-edit title="Edit (E)">' + ICONS.edit + '</button>' +
+    '</article>';
+  }
+  function stackCompactHtml(g) {
+    const name = g.stack || 'Standalone';
+    return '<article class="stack-card compact up" tabindex="0" data-stack="' + esc(g.stack) + '">' +
+      '<div class="sh"><div class="ic">' + (g.stack ? ICONS.layers : ICONS.box) + '</div>' +
+        '<div style="flex:1;min-width:0"><h3>' + esc(name) + '</h3><div class="cnt">' + g.items.length + ' reachable · ' + g.run + '/' + g.all.length + ' running</div></div>' +
+        '<button class="mini-btn" title="View graph">' + ICONS.graph + '</button></div>' +
+      g.items.map((c) => '<div class="cs-row" data-row-url="' + esc(c.url) + '" title="' + esc(c.name) + '"><span class="dot g"></span><span class="nm">' + esc(c.service && g.stack ? c.service : c.display) + '</span>' +
+        '<span class="u">' + esc(c.url.replace(/^https?:\/\//, '')) + '</span><button class="mini-btn" data-row-edit="' + esc(c.name) + '" title="Edit">' + ICONS.edit + '</button></div>').join('') +
+    '</article>';
   }
 
   function cardHtml(c) {
@@ -1018,7 +1118,13 @@
   $('content').addEventListener('click', (e) => {
     if (e.target.closest('[data-stop]')) return;
     const sc = e.target.closest('.stack-card');
-    if (sc) { openGraph(sc.dataset.stack); return; }
+    if (sc) {
+      const ed = e.target.closest('[data-row-edit]');
+      if (ed) { openEdit(ed.dataset.rowEdit); return; }
+      const row = e.target.closest('[data-row-url]');
+      if (row && row.dataset.rowUrl) { window.open(row.dataset.rowUrl, '_blank', 'noopener'); return; }
+      openGraph(sc.dataset.stack); return;
+    }
     const card = e.target.closest('.card');
     if (!card) return;
     if (e.target.closest('[data-edit]')) { openEdit(card.dataset.name); return; }
@@ -1036,10 +1142,20 @@
     document.querySelectorAll('.chip[data-filter]').forEach((x) => x.classList.toggle('active', x === b));
     state.filter = b.dataset.filter; render();
   }));
-  $('catFilters').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-cat]');
-    if (b) { state.category = b.dataset.cat; render(); }
+  function saveCatOff() { localStorage.setItem('dh-cats-off', JSON.stringify([...state.catOff])); render(); }
+  $('catSidebar').addEventListener('change', (e) => {
+    if (e.target.matches('[data-cat-all]')) {
+      if (e.target.checked) state.catOff.clear(); else categories().forEach((k) => state.catOff.add(k.id));
+      saveCatOff();
+    } else if (e.target.matches('[data-cat]')) {
+      const id = e.target.dataset.cat;
+      if (e.target.checked) state.catOff.delete(id); else state.catOff.add(id);
+      saveCatOff();
+    }
   });
+  document.querySelectorAll('#densitySeg button').forEach((b) => b.addEventListener('click', () => {
+    state.density = b.dataset.density; localStorage.setItem('dh-density', state.density); render();
+  }));
   $('hideStopped').addEventListener('change', (e) => {
     state.hideStopped = e.target.checked;
     localStorage.setItem('dh-hide-stopped', state.hideStopped ? '1' : '0');
@@ -1052,10 +1168,10 @@
   function setView(v) {
     if (!['grid', 'list', 'stacks'].includes(v)) v = 'grid';
     state.view = v; localStorage.setItem('dh-view', v);
-    document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
+    document.querySelectorAll('.seg [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
     render();
   }
-  document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+  document.querySelectorAll('.seg [data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
   $('refreshBtn').addEventListener('click', () => load(true));
 
   function applyThemeIcon() { $('themeIcon').innerHTML = document.documentElement.dataset.theme === 'dark' ? ICONS.sun : ICONS.moon; }
