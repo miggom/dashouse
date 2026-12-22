@@ -1,4 +1,4 @@
-from flask import Flask, jsonify, render_template_string, request
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 import subprocess
 import socket
@@ -6,6 +6,8 @@ import json
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse
 
 app = Flask(__name__)
 CORS(app)
@@ -37,220 +39,153 @@ def save_container_urls(urls):
     with open(CONTAINER_URLS_FILE, 'w') as f:
         json.dump(urls, f, indent=2)
 
-HTML_TEMPLATE = """
-<!DOCTYPE html>
-<html>
-<head>
-    <title>DASHOUSE Dashboard</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0a0a1a; color: #e0e0e0; min-height: 100vh; }
-        .header { display: flex; justify-content: space-between; align-items: center; padding: 20px 30px; border-bottom: 1px solid #1a1a3a; }
-        h1 { font-size: 24px; color: #fff; }
-        .refresh-btn { background: #2a2a4a; color: #ccc; border: 1px solid #3a3a5a; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
-        .refresh-btn:hover { background: #3a3a5a; }
-        .stats { padding: 0 30px; margin: 15px 0; font-size: 13px; color: #888; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; padding: 0 30px 30px; }
-        .box { padding: 18px 16px; border-radius: 10px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; text-align: center; position: relative; min-height: 90px; display: flex; flex-direction: column; justify-content: center; }
-        .box:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
-        .box.healthy { background: #1a6b3a; border: 1px solid #2ecc71; }
-        .box.unhealthy { background: #6b1a1a; border: 1px solid #e74c3c; }
-        .box.unknown { background: #2a2a3a; border: 1px solid #3a3a5a; }
-        .name { font-weight: 600; font-size: 17px; margin-bottom: 4px; color: #fff; }
-        .orig-name { font-size: 11px; color: #888; margin-bottom: 6px; }
-        .port { font-size: 12px; opacity: 0.7; word-break: break-all; }
-        .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
-        .status-text { font-size: 11px; margin-top: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .box.healthy .status-dot { background: #2ecc71; }
-        .box.unhealthy .status-dot { background: #e74c3c; }
-        .box.unknown .status-dot { background: #888; }
-        .edit-btn { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,0.1); border: none; color: #ccc; width: 26px; height: 26px; border-radius: 5px; cursor: pointer; font-size: 13px; opacity: 0; transition: opacity 0.2s; }
-        .box:hover .edit-btn { opacity: 1; }
-        .edit-btn:hover { background: rgba(255,255,255,0.25); }
-        .edit-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 100; justify-content: center; align-items: center; }
-        .edit-overlay.active { display: flex; }
-        .edit-dialog { background: #1a1a2e; border: 1px solid #3a3a5a; border-radius: 12px; padding: 24px; width: 380px; max-width: 90vw; }
-        .edit-dialog h3 { margin-bottom: 12px; color: #fff; }
-        .edit-dialog label { display: block; font-size: 12px; color: #888; margin-bottom: 4px; }
-        .edit-dialog input { width: 100%; padding: 10px; background: #0a0a1a; border: 1px solid #3a3a5a; border-radius: 6px; color: #fff; font-size: 14px; margin-bottom: 12px; }
-        .edit-dialog input:focus { outline: none; border-color: #5a5a8a; }
-        .edit-actions { display: flex; gap: 8px; justify-content: flex-end; }
-        .btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; border: none; }
-        .btn-save { background: #2ecc71; color: #000; }
-        .btn-cancel { background: #3a3a5a; color: #ccc; }
-        .btn-reset { background: #6b1a1a; color: #e74c3c; border: 1px solid #e74c3c; }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>⚙️ DASHOUSE</h1>
-        <button class="refresh-btn" onclick="loadContainers()">Refresh</button>
-    </div>
-    <div class="stats" id="stats"></div>
-    <div class="grid" id="grid"></div>
-    <div class="edit-overlay" id="editOverlay" onclick="if(event.target===this)closeEdit()">
-        <div class="edit-dialog">
-            <h3>Edit Service</h3>
-            <div style="font-size:12px;color:#888;margin-bottom:10px;">Container: <span id="editContainerName" style="color:#ccc;"></span></div>
-            <label>Display Name</label>
-            <input id="editInput" placeholder="Enter display name...">
-            <label>URL / Address</label>
-            <input id="editUrlInput" placeholder="e.g. http://192.168.1.150:8080">
-            <div class="edit-actions">
-                <button class="btn btn-reset" onclick="resetName()">Reset</button>
-                <button class="btn btn-cancel" onclick="closeEdit()">Cancel</button>
-                <button class="btn btn-save" onclick="saveName()">Save</button>
-            </div>
-        </div>
-    </div>
-    <script>
-        let displayNames = {};
-        let containerUrls = {};
-        let currentEditContainer = null;
-
-        async function loadContainers() {
-            const [containersRes, namesRes, urlsRes] = await Promise.all([
-                fetch('/api/containers'),
-                fetch('/api/display-names'),
-                fetch('/api/container-urls')
-            ]);
-            const containers = await containersRes.json();
-            displayNames = await namesRes.json();
-            containerUrls = await urlsRes.json();
-
-            const grid = document.getElementById('grid');
-            grid.innerHTML = '';
-
-            let healthy = 0, unhealthy = 0, unknown = 0;
-            containers.forEach(c => {
-                const displayName = displayNames[c.name] || c.name;
-                const customUrl = containerUrls[c.name] || '';
-                const portsDisplay = c.ports.replace(/\s+/g, ' ') || 'no ports';
-                
-                // Build click target URL: custom URL > auto-detected port > none
-                let clickUrl = customUrl;
-                if (!clickUrl) {
-                    const match = c.ports.match(/0\.0\.0\.0:(\d+)->/);
-                    if (match) clickUrl = 'http://192.168.1.150:' + match[1];
-                }
-                
-                const urlDisplay = customUrl || (clickUrl || 'no address');
-                
-                const box = document.createElement('div');
-                box.className = 'box unknown';
-                box.id = 'box-' + c.name;
-                box.innerHTML = `
-                    <button class="edit-btn" onclick="event.stopPropagation();openEdit('${c.name.replace(/'/g, "\\'")}')" title="Edit service">✎</button>
-                    <div class="name">${escapeHtml(displayName)}</div>
-                    ${displayName !== c.name ? `<div class="orig-name">${escapeHtml(c.name)}</div>` : ''}
-                    <div class="port">${escapeHtml(urlDisplay)}</div>
-                    <div class="status-text"><span class="status-dot"></span>checking...</div>
-                `;
-                if (clickUrl) {
-                    box.style.cursor = 'pointer';
-                    box.onclick = (e) => {
-                        if (e.target.classList.contains('edit-btn')) return;
-                        window.open(clickUrl, '_blank');
-                    };
-                } else {
-                    box.style.cursor = 'default';
-                }
-                grid.appendChild(box);
-            });
-
-            containers.forEach(c => checkHealth(c.name));
-        }
-
-        function escapeHtml(s) {
-            const d = document.createElement('div');
-            d.textContent = s;
-            return d.innerHTML;
-        }
-
-        async function checkHealth(name) {
-            try {
-                const res = await fetch('/api/health/' + encodeURIComponent(name));
-                const data = await res.json();
-                const box = document.getElementById('box-' + name);
-                if (!box) return;
-                box.className = 'box ' + (data.reachable ? 'healthy' : 'unhealthy');
-                const statusEl = box.querySelector('.status-text');
-                if (statusEl) {
-                    statusEl.innerHTML = '<span class="status-dot"></span>' + (data.reachable ? 'reachable' : (data.status || 'unreachable'));
-                }
-            } catch(e) {
-                console.error('Health check failed for ' + name, e);
-            }
-        }
-
-        function openEdit(name) {
-            currentEditContainer = name;
-            document.getElementById('editContainerName').textContent = name;
-            document.getElementById('editInput').value = displayNames[name] || '';
-            document.getElementById('editUrlInput').value = containerUrls[name] || '';
-            document.getElementById('editOverlay').classList.add('active');
-            setTimeout(() => document.getElementById('editInput').focus(), 100);
-        }
-
-        function closeEdit() {
-            document.getElementById('editOverlay').classList.remove('active');
-            currentEditContainer = null;
-        }
-
-        async function saveName() {
-            const newName = document.getElementById('editInput').value.trim();
-            const newUrl = document.getElementById('editUrlInput').value.trim();
-            if (!currentEditContainer) return;
-            await Promise.all([
-                fetch('/api/display-names', {
-                    method: 'PUT',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({container: currentEditContainer, display_name: newName || null})
-                }),
-                fetch('/api/container-urls', {
-                    method: 'PUT',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({container: currentEditContainer, url: newUrl || null})
-                })
-            ]);
-            closeEdit();
-            loadContainers();
-        }
-
-        async function resetName() {
-            if (!currentEditContainer) return;
-            await Promise.all([
-                fetch('/api/display-names/' + encodeURIComponent(currentEditContainer), {method: 'DELETE'}),
-                fetch('/api/container-urls/' + encodeURIComponent(currentEditContainer), {method: 'DELETE'})
-            ]);
-            closeEdit();
-            loadContainers();
-        }
-
-        loadContainers();
-        setInterval(loadContainers, 30000);
-    </script>
-</body>
-</html>
-"""
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
 
 @app.route('/')
 def index():
-    return render_template_string(HTML_TEMPLATE)
+    resp = send_from_directory(STATIC_DIR, 'index.html')
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+CONFIG_FILE = '/app/data/config.json'
+HEALTH_HOST = os.environ.get('HEALTH_HOST', '192.168.1.150')
+_cfg_lock = threading.Lock()
+DEFAULT_CONFIG = {'tags': [], 'categories': [], 'containerTags': {}, 'defaultContainers': [],
+                  'unreachable': {'containers': [], 'stacks': []}}
+
+
+def load_config():
+    try:
+        with open(CONFIG_FILE, 'r') as f:
+            data = json.load(f)
+    except Exception:
+        data = {}
+    cfg = dict(DEFAULT_CONFIG)
+    cfg.update({k: v for k, v in data.items() if k in DEFAULT_CONFIG})
+    return cfg
+
+
+def save_config(cfg):
+    os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
+    tmp = CONFIG_FILE + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(cfg, f, indent=2)
+    os.replace(tmp, CONFIG_FILE)
+
+
+def _clean_config(data):
+    """Validate and normalise a config document sent by the UI."""
+    if not isinstance(data, dict):
+        raise ValueError('config must be an object')
+    tags = []
+    seen = set()
+    for t in data.get('tags') or []:
+        key = str((t or {}).get('key', '')).strip()[:64]
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        values = [str(v).strip()[:64] for v in (t.get('values') or []) if str(v).strip()]
+        tags.append({'key': key, 'values': values})
+    cats = []
+    for c in data.get('categories') or []:
+        c = c or {}
+        name = str(c.get('name', '')).strip()[:64]
+        cid = str(c.get('id', '')).strip()[:64]
+        if not name or not cid or cid == 'default':
+            continue
+        cats.append({
+            'id': cid,
+            'name': name,
+            'color': str(c.get('color', '#6366f1'))[:16],
+            'containers': sorted({str(x) for x in (c.get('containers') or [])}),
+            'stacks': sorted({str(x) for x in (c.get('stacks') or [])}),
+        })
+    ctags = {}
+    for name, kv in (data.get('containerTags') or {}).items():
+        if isinstance(kv, dict):
+            clean = {str(k)[:64]: str(v)[:128] for k, v in kv.items() if str(k).strip()}
+            if clean:
+                ctags[str(name)] = clean
+    pinned = sorted({str(x) for x in (data.get('defaultContainers') or [])})
+    un = data.get('unreachable') or {}
+    if not isinstance(un, dict):
+        un = {}
+    unreachable = {
+        'containers': sorted({str(x) for x in (un.get('containers') or [])}),
+        'stacks': sorted({str(x) for x in (un.get('stacks') or [])}),
+    }
+    return {'tags': tags, 'categories': cats, 'containerTags': ctags, 'defaultContainers': pinned,
+            'unreachable': unreachable}
+
+
+@app.route('/api/config', methods=['GET', 'PUT'])
+def config_api():
+    if request.method == 'GET':
+        return jsonify(load_config())
+    try:
+        cfg = _clean_config(request.get_json(silent=True))
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
+    with _cfg_lock:
+        save_config(cfg)
+    return jsonify(cfg)
+
+
+def _parse_depends(label):
+    # compose label: "db:service_healthy:false,redis:service_started:true"
+    out = []
+    for item in (label or '').split(','):
+        svc = item.split(':', 1)[0].strip()
+        if svc:
+            out.append(svc)
+    return out
+
+
+def _inspect_all(ids):
+    if not ids:
+        return {}
+    try:
+        raw = subprocess.check_output(['docker', 'inspect'] + ids, stderr=subprocess.DEVNULL, timeout=10)
+        info = {}
+        for d in json.loads(raw):
+            labels = (d.get('Config') or {}).get('Labels') or {}
+            nets = list(((d.get('NetworkSettings') or {}).get('Networks') or {}).keys())
+            mode = (d.get('HostConfig') or {}).get('NetworkMode') or ''
+            if mode in ('host', 'none') and not nets:
+                nets = [mode]
+            info[d.get('Id', '')[:12]] = {
+                'stack': labels.get('com.docker.compose.project', ''),
+                'service': labels.get('com.docker.compose.service', ''),
+                'depends_on': _parse_depends(labels.get('com.docker.compose.depends_on', '')),
+                'networks': nets,
+            }
+        return info
+    except Exception:
+        return {}
+
 
 @app.route('/api/containers')
 def get_containers():
+    """All containers (running + stopped) with compose stack and network info."""
+    fmt = '{{.Names}}\t{{.Ports}}\t{{.State}}\t{{.Status}}\t{{.Image}}\t{{.ID}}'
     try:
-        output = subprocess.check_output(['docker', 'ps', '--format', '{{.Names}}\t{{.Ports}}'], stderr=subprocess.DEVNULL, timeout=5)
-        lines = output.decode('utf-8').strip().split('\n')
+        output = subprocess.check_output(['docker', 'ps', '-a', '--no-trunc', '--format', fmt], stderr=subprocess.DEVNULL, timeout=5)
         containers = []
-        for line in lines:
-            if line and '\t' in line:
-                name, ports = line.split('\t', 1)
-                containers.append({'name': name, 'ports': ports})
+        for line in output.decode('utf-8').strip().split('\n'):
+            if not line:
+                continue
+            name, ports, state, status, image, cid = (line.split('\t') + [''] * 6)[:6]
+            if not name:
+                continue
+            containers.append({'name': name, 'ports': ports, 'state': state, 'status': status,
+                               'image': image, 'id': cid[:12]})
+        extra = _inspect_all([c['id'] for c in containers])
+        for c in containers:
+            c.update(extra.get(c['id'], {'stack': '', 'service': '', 'depends_on': [], 'networks': []}))
         return jsonify(containers)
-    except Exception as e:
+    except Exception:
         return jsonify([])
+
 
 @app.route('/api/health/<name>')
 def health_check(name):
@@ -274,7 +209,7 @@ def health_check(name):
                 port_num = int(port)
                 sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
                 sock.settimeout(2)
-                result = sock.connect_ex(('192.168.1.150', port_num))
+                result = sock.connect_ex((HEALTH_HOST, port_num))
                 sock.close()
                 if result == 0:
                     reachable = True
@@ -285,6 +220,78 @@ def health_check(name):
         return jsonify({'reachable': reachable, 'status': 'healthy' if reachable else 'unreachable'})
     except Exception as e:
         return jsonify({'reachable': False, 'status': 'error', 'error': str(e)})
+
+def _port_open(host, port, timeout=1.5):
+    try:
+        with socket.create_connection((host, int(port)), timeout=timeout):
+            return True
+    except Exception:
+        return False
+
+
+def _host_ports(ports_str):
+    """Published TCP host ports reachable from the LAN (skip 127.0.0.1-only bindings)."""
+    out = []
+    for part in (ports_str or '').split(','):
+        part = part.strip()
+        if '->' not in part or not part.endswith('/tcp'):
+            continue
+        left = part.split('->', 1)[0]
+        ip, _, port = left.rpartition(':')
+        ip = ip.strip('[]')
+        if ip in ('127.0.0.1', '::1') or not port.isdigit():
+            continue
+        if port not in out:
+            out.append(port)
+    return out
+
+
+def _url_target(url):
+    try:
+        u = urlparse(url if '://' in url else 'http://' + url)
+        if not u.hostname:
+            return None
+        return u.hostname, u.port or (443 if u.scheme == 'https' else 80)
+    except Exception:
+        return None
+
+
+@app.route('/api/health-all')
+def health_all():
+    """Reachability of every running container, checked in parallel.
+    A custom URL is checked first; otherwise the published host ports on HEALTH_HOST."""
+    try:
+        out = subprocess.check_output(['docker', 'ps', '--format', '{{.Names}}\t{{.Ports}}'],
+                                      stderr=subprocess.DEVNULL, timeout=5).decode()
+    except Exception:
+        return jsonify({})
+    urls = load_container_urls()
+    jobs = {}
+    for line in out.strip().split('\n'):
+        if '\t' not in line:
+            continue
+        name, ports = line.split('\t', 1)
+        targets = []
+        if urls.get(name):
+            t = _url_target(urls[name])
+            if t:
+                targets.append(t)
+        targets += [(HEALTH_HOST, p) for p in _host_ports(ports)]
+        jobs[name] = targets
+
+    def check(item):
+        name, targets = item
+        if not targets:
+            return name, {'reachable': False, 'status': 'no-ports'}
+        for host, port in targets:
+            if _port_open(host, port):
+                return name, {'reachable': True, 'status': 'healthy', 'target': '%s:%s' % (host, port)}
+        return name, {'reachable': False, 'status': 'unreachable'}
+
+    with ThreadPoolExecutor(max_workers=32) as ex:
+        result = dict(ex.map(check, jobs.items()))
+    return jsonify(result)
+
 
 @app.route('/api/display-names', methods=['GET', 'PUT'])
 def display_names():
