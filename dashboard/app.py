@@ -50,7 +50,8 @@ def index():
 CONFIG_FILE = '/app/data/config.json'
 HEALTH_HOST = os.environ.get('HEALTH_HOST', '192.168.1.150')
 _cfg_lock = threading.Lock()
-DEFAULT_CONFIG = {'tags': [], 'categories': [], 'containerTags': {}, 'defaultContainers': []}
+DEFAULT_CONFIG = {'tags': [], 'categories': [], 'containerTags': {}, 'defaultContainers': [],
+                  'unreachable': {'containers': [], 'stacks': []}}
 
 
 def load_config():
@@ -106,7 +107,15 @@ def _clean_config(data):
             if clean:
                 ctags[str(name)] = clean
     pinned = sorted({str(x) for x in (data.get('defaultContainers') or [])})
-    return {'tags': tags, 'categories': cats, 'containerTags': ctags, 'defaultContainers': pinned}
+    un = data.get('unreachable') or {}
+    if not isinstance(un, dict):
+        un = {}
+    unreachable = {
+        'containers': sorted({str(x) for x in (un.get('containers') or [])}),
+        'stacks': sorted({str(x) for x in (un.get('stacks') or [])}),
+    }
+    return {'tags': tags, 'categories': cats, 'containerTags': ctags, 'defaultContainers': pinned,
+            'unreachable': unreachable}
 
 
 @app.route('/api/config', methods=['GET', 'PUT'])

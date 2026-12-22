@@ -49,7 +49,7 @@
   body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; min-height: 100vh; }
   button, input, select { font: inherit; color: inherit; }
   a { color: inherit; text-decoration: none; }
-  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+  .wrap { max-width: 1800px; margin: 0 auto; padding: 0 12px; }
   [hidden] { display: none !important; }
 
   /* Header */
@@ -63,7 +63,7 @@
   nav.tabs a { padding: 7px 12px; border-radius: 8px; color: var(--text-2); font-weight: 500; font-size: 13.5px; }
   nav.tabs a:hover { background: var(--surface-2); color: var(--text); }
   nav.tabs a.active { background: var(--surface-2); color: var(--text); }
-  .search { flex: 1; max-width: 420px; margin-left: auto; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; height: 38px; transition: border-color .15s, box-shadow .15s; }
+  .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0 10px; height: 38px; transition: border-color .15s, box-shadow .15s; }
   .search:focus-within { border-color: var(--border-strong); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 8%, transparent); }
   .search svg { width: 16px; height: 16px; color: var(--text-3); flex: none; }
   .search input { flex: 1; border: 0; background: transparent; outline: none; min-width: 0; }
@@ -77,6 +77,9 @@
 
   /* Hero */
   .hero { padding: 32px 0 8px; }
+  #dashView .hero { padding: 12px 0 0; }
+  .hero-top { display: flex; justify-content: flex-end; }
+  .hero-top .live { margin: 0; }
   .crumbs { font-size: 13px; color: var(--text-3); margin-bottom: 10px; }
   .crumbs b { color: var(--text-2); font-weight: 500; }
   .hero h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.025em; font-weight: 700; }
@@ -84,12 +87,21 @@
   .live { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 13px; margin-left: 6px; }
   .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent); } 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin: 22px 0 4px; }
-  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; margin: 8px 0 4px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+  .stat:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .stat.active { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
   .stat .k { font-size: 12px; color: var(--text-3); font-weight: 500; display: flex; align-items: center; gap: 6px; }
   .stat .v { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
   .dot.g { background: var(--green); } .dot.r { background: var(--red); } .dot.a { background: var(--amber); } .dot.n { background: var(--text-3); }
+  .dot.x { background: transparent; border: 2px solid var(--text-3); width: 9px; height: 9px; }
+  .card.forced { opacity: .62; }
+  .forced-tag { font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: .04em; }
+  .sticky-bar { position: sticky; top: 64px; z-index: 15; background: var(--bg); padding: 10px 0 10px; border-bottom: 1px solid var(--border); }
+  .sticky-bar .filters { padding-top: 0; }
+  .sticky-bar .search { margin-top: 10px; max-width: none; }
+  .top .icon-btn#refreshBtn { margin-left: auto; }
 
   /* Filters */
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 0 0; }
@@ -118,7 +130,7 @@
   .switch input:checked + .track::after { transform: translateX(12px); }
 
   /* Sections + grid */
-  .count-line { font-size: 13px; color: var(--text-3); margin: 18px 0 12px; }
+  .count-line { font-size: 13px; color: var(--text-3); margin: 12px 0 12px; }
   .section { margin-bottom: 28px; }
   .section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .section-head h2 { font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
@@ -214,7 +226,7 @@
 
   /* Layout with category sidebar */
   .dash-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 14px; }
-  .sidebar { position: sticky; top: 80px; display: grid; gap: 2px; }
+  .sidebar { position: sticky; top: 76px; display: grid; gap: 2px; }
   .side-title { font-size: 11.5px; color: var(--text-3); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; padding: 6px 10px 8px; }
   .side-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--text-2); font-weight: 500; user-select: none; }
   .side-item:hover { background: var(--surface-2); color: var(--text); }
@@ -224,7 +236,8 @@
   .side-item .n { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
   .side-item.off .nm { color: var(--text-3); }
   .side-item.all { font-weight: 600; color: var(--text); border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; margin-bottom: 4px; }
-  .side-link { font-size: 12.5px; color: var(--text-3); padding: 10px 10px 0; }
+  .side-link { font-size: 12.5px; color: var(--text-3); padding: 10px 10px 0; display: inline-flex; align-items: center; gap: 6px; }
+  .side-link svg { width: 14px; height: 14px; }
   .side-link:hover { color: var(--text); text-decoration: underline; }
   .dash-main { min-width: 0; }
   .dash-main .filters:first-child { padding-top: 0; }
@@ -395,11 +408,6 @@
       <a href="#/" data-route="dash">Containers</a>
       <a href="#/settings" data-route="settings">Settings</a>
     </nav>
-    <label class="search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="q" type="search" placeholder="Search name, image, port, tag…" autocomplete="off">
-      <kbd>/</kbd>
-    </label>
     <button class="icon-btn" id="refreshBtn" title="Refresh now (R)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span id="refreshLabel">Refresh</span>
@@ -411,21 +419,20 @@
 <!-- ============ DASHBOARD ============ -->
 <main class="wrap" id="dashView">
   <section class="hero">
-    <div class="crumbs">Server <span>›</span> <b>Containers</b></div>
-    <h1>Local containers &amp; port bindings</h1>
-    <p>Click a card to open the service. Edit the address when the binding doesn't match your host.
-      <span class="live"><span class="pulse"></span><span id="updated">connecting…</span></span></p>
+    <div class="hero-top"><span class="live"><span class="pulse"></span><span id="updated">connecting…</span></span></div>
     <div class="stats">
-      <div class="stat"><div class="k"><span class="dot n"></span>Total</div><div class="v" id="sTotal">–</div></div>
-      <div class="stat"><div class="k"><span class="dot g"></span>Running</div><div class="v" id="sRunning">–</div></div>
-      <div class="stat"><div class="k"><span class="dot r"></span>Stopped</div><div class="v" id="sStopped">–</div></div>
-      <div class="stat"><div class="k"><span class="dot a"></span>Stacks</div><div class="v" id="sStacks">–</div></div>
+      <button class="stat" data-stat="total" title="Show all containers"><div class="k"><span class="dot n"></span>Total</div><div class="v" id="sTotal">–</div></button>
+      <button class="stat" data-stat="running" title="Show all running"><div class="k"><span class="dot g"></span>Running</div><div class="v" id="sRunning">–</div></button>
+      <button class="stat" data-stat="reachable" title="Show reachable (IP + port answers)"><div class="k"><span class="dot g" style="box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 30%,transparent)"></span>Reachable</div><div class="v" id="sReach">–</div></button>
+      <button class="stat" data-stat="stopped" title="Show stopped"><div class="k"><span class="dot r"></span>Stopped</div><div class="v" id="sStopped">–</div></button>
+      <button class="stat" data-stat="stacks" title="Group by compose stack"><div class="k"><span class="dot a"></span>Stacks</div><div class="v" id="sStacks">–</div></button>
     </div>
   </section>
 
   <div class="dash-layout">
   <aside class="sidebar" id="catSidebar"></aside>
   <div class="dash-main">
+  <div class="sticky-bar">
   <div class="filters">
     <span class="label">Status</span>
     <button class="chip active" data-filter="all">All <span class="n" id="cAll">0</span></button>
@@ -451,6 +458,12 @@
     <label class="switch" title="Small cards: name, IP + port, edit"><input type="checkbox" id="compactToggle"><span class="track"></span>Compact</label>
     </div>
     </div>
+  </div>
+    <label class="search" id="searchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search name, image, port, tag…" autocomplete="off">
+      <kbd>/</kbd>
+    </label>
   </div>
 
   <div class="count-line" id="countLine"></div>
@@ -489,6 +502,13 @@
         <div id="catList" style="display:grid;gap:12px"></div>
       </div>
     </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Not reachable</h2><p>Stacks or containers forced to "not reachable" regardless of their state. Hidden from the default view; visible with <b>Show reachable</b> off.</p></div>
+      <div class="panel-body">
+        <div class="cat"><div class="members" id="unreachList"></div>
+          <div class="cat-foot"><span id="unreachCount"></span><span class="grow"></span><button class="btn sm" id="unreachClear">Clear all</button><button class="btn sm primary" id="unreachPick">Select stacks / containers</button></div></div>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -516,6 +536,11 @@
         <select class="inp select" id="mCat" style="height:40px"></select>
         <label class="check" id="mStackWrap"><input type="checkbox" id="mStackApply"> Apply to the whole stack <b id="mStackName"></b></label>
         <div class="hint" id="mCatHint"></div>
+      </div>
+      <div class="field">
+        <label for="mUnreach">Reachability</label>
+        <select class="inp select" id="mUnreach" style="height:40px"></select>
+        <div class="hint">"Not reachable" hides it from the default view regardless of its state. Turn off <b>Show reachable</b> to see it.</div>
       </div>
       <div class="field">
         <span class="lbl">Tags</span>
@@ -599,12 +624,13 @@
     layers: svgI('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
     graph: svgI('<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16M8.5 6h7"/>'),
     trash: svgI('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
-    x: svgI('<path d="M6 6l12 12M18 6 6 18"/>')
+    x: svgI('<path d="M6 6l12 12M18 6 6 18"/>'),
+    gear: svgI('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>')
   };
 
   const state = {
     containers: [], names: {}, urls: {}, health: {},
-    config: { tags: [], categories: [], containerTags: {}, defaultContainers: [] },
+    config: { tags: [], categories: [], containerTags: {}, defaultContainers: [], unreachable: { containers: [], stacks: [] } },
     filter: 'all', q: '',
     density: localStorage.getItem('dh-density') === 'full' ? 'full' : 'compact',
     reachOnly: localStorage.getItem('dh-reach') !== '0',
@@ -614,7 +640,7 @@
     healthAt: 0,
     route: 'dash', modal: null, lastUpdate: null, loading: false, graphStack: null
   };
-  $('hostLabel').textContent = HOST;
+  if ($('hostLabel')) $('hostLabel').textContent = HOST;
 
   // ---------- helpers ----------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -671,7 +697,10 @@
     const custom = state.urls[c.name] || '';
     const tags = state.config.containerTags[c.name] || {};
     const cat = catOf(c);
+    const un = state.config.unreachable;
+    const forcedVia = un.containers.includes(c.name) ? 'container' : (c.stack && un.stacks.includes(c.stack)) ? 'stack' : null;
     return {
+      forced: !!forcedVia, forcedVia,
       ...c, ports, running, stateLabel: c.state || 'running',
       display: state.names[c.name] || c.name,
       custom, url: custom || autoUrl(ports),
@@ -711,6 +740,7 @@
     cfg = cfg || {};
     return {
       tags: cfg.tags || [], containerTags: cfg.containerTags || {}, defaultContainers: cfg.defaultContainers || [],
+      unreachable: { containers: (cfg.unreachable || {}).containers || [], stacks: (cfg.unreachable || {}).stacks || [] },
       categories: (cfg.categories || []).map((k) => ({ ...k, containers: k.containers || [], stacks: k.stacks || [] }))
     };
   }
@@ -733,7 +763,7 @@
   }
   // reachable = IP + port answers. Before the first health result, assume running ones with a LAN port are.
   function isUp(c) {
-    if (!c.running) return false;
+    if (!c.running || c.forced) return false;
     const h = state.health[c.name];
     if (h && state.healthAt) return !!h.reachable;
     return !!c.custom || c.published.some((p) => !p.local && p.proto === 'tcp');
@@ -790,6 +820,10 @@
     $('sRunning').textContent = running;
     $('sStopped').textContent = all.length - running;
     $('sStacks').textContent = stacks.size;
+    $('sReach').textContent = all.filter(isUp).length;
+    const activeStat = state.view === 'stacks' ? 'stacks' : state.filter === 'running' ? (state.reachOnly ? 'reachable' : 'running')
+      : state.filter === 'stopped' ? 'stopped' : state.filter === 'all' ? (state.reachOnly ? 'reachable' : 'total') : '';
+    document.querySelectorAll('.stat[data-stat]').forEach((b) => b.classList.toggle('active', b.dataset.stat === activeStat));
     $('cAll').textContent = all.length;
     $('cRunning').textContent = running;
     $('cStopped').textContent = all.length - running;
@@ -810,7 +844,7 @@
       '<label class="side-item all"><input type="checkbox" data-cat-all' + (allOn ? ' checked' : '') + '><span class="nm">All categories</span><span class="n">' + all.filter(visible).length + '</span></label>' +
       cats.map((k) => '<label class="side-item' + (state.catOff.has(k.id) ? ' off' : '') + '"><input type="checkbox" data-cat="' + esc(k.id) + '"' + (state.catOff.has(k.id) ? '' : ' checked') + '>' +
         '<span class="sw" style="background:' + esc(k.color) + '"></span><span class="nm">' + esc(k.name) + '</span><span class="n">' + (counts[k.id] || 0) + '</span></label>').join('') +
-      '<a class="side-link" href="#/settings">Manage categories →</a>';
+      '<a class="side-link" href="#/settings">' + ICONS.gear + 'Manage categories</a>';
     const allBox = document.querySelector('[data-cat-all]');
     if (allBox) allBox.indeterminate = !allOn && someOn;
 
@@ -835,6 +869,7 @@
       content.innerHTML = cats.filter((k) => !state.catOff.has(k.id)).map((k) => {
         const items = list.filter((c) => c.cat.id === k.id);
         if (!items.length) return '';
+        if (state.reachOnly && !items.some(isUp)) return '';
         return '<section class="section"><div class="section-head"><span class="bar" style="background:' + esc(k.color) + '"></span><h2>' + esc(k.name) + '</h2><span class="n">' + items.length + '</span></div>' +
           '<div class="' + gridCls + '">' + items.map(cardFn).join('') + '</div></section>';
       }).join('');
@@ -850,13 +885,14 @@
   function compactCardHtml(c) {
     const st = dotState(c);
     const clickable = c.running && c.url;
-    return '<article class="card ' + (c.running ? 'running' : 'stopped') + ' compact-card' + (clickable ? '' : ' no-link') + '" tabindex="0" data-name="' + esc(c.name) + '"' + (clickable ? ' data-url="' + esc(c.url) + '"' : '') + ' title="' + esc(c.name + ' · ' + st.t + (c.url ? ' · ' + c.url : '')) + '">' +
+    return '<article class="card ' + (c.running ? 'running' : 'stopped') + ' compact-card' + (c.forced ? ' forced' : '') + (clickable ? '' : ' no-link') + '" tabindex="0" data-name="' + esc(c.name) + '"' + (clickable ? ' data-url="' + esc(c.url) + '"' : '') + ' title="' + esc(c.name + ' · ' + st.t + (c.url ? ' · ' + c.url : '')) + '">' +
       '<span class="dot ' + st.d + '"></span>' +
-      '<div class="cc-main"><div class="cc-name">' + esc(c.display) + '</div><div class="cc-url">' + esc(c.url ? c.url.replace(/^https?:\/\//, '') : 'no address') + '</div></div>' +
+      '<div class="cc-main"><div class="cc-name">' + esc(c.display) + '</div><div class="cc-url">' + (c.forced ? '<span class="forced-tag">not reachable · </span>' : '') + esc(c.url ? c.url.replace(/^https?:\/\//, '') : 'no address') + '</div></div>' +
       '<button class="mini-btn" data-edit title="Edit (E)">' + ICONS.edit + '</button>' +
     '</article>';
   }
   function dotState(c) {
+    if (c.forced) return { d: 'x', t: 'marked not reachable' + (c.running ? '' : ' · ' + c.stateLabel) };
     if (!c.running) return { d: 'r', t: c.stateLabel };
     if (!state.healthAt) return { d: 'n', t: 'checking' };
     return isUp(c) ? { d: 'g', t: 'reachable' } : { d: 'a', t: 'running, not reachable' };
@@ -902,7 +938,7 @@
     const tagsHtml = tagEntries.length ? '<div class="tags">' + tagEntries.map(([k, v]) => '<span class="tag"><span class="k">' + esc(k) + '</span><span class="v">' + esc(v) + '</span></span>').join('') + '</div>' : '';
     const clickable = c.running && c.url;
 
-    return '<article class="card ' + status + (clickable ? '' : ' no-link') + '" tabindex="0" data-name="' + esc(c.name) + '"' + (clickable ? ' data-url="' + esc(c.url) + '"' : '') + '>' +
+    return '<article class="card ' + status + (c.forced ? ' forced' : '') + (clickable ? '' : ' no-link') + '" tabindex="0" data-name="' + esc(c.name) + '"' + (clickable ? ' data-url="' + esc(c.url) + '"' : '') + '>' +
       '<div class="card-head">' +
         '<div class="avatar" style="background:' + avatarBg + '">' + esc(initials(c.display)) + '</div>' +
         '<div class="title"><h3 title="' + esc(c.display) + '">' + esc(c.display) + '</h3>' +
@@ -914,7 +950,7 @@
         '<div class="ports">' + portChips + '</div>' + tagsHtml +
       '</div>' +
       '<div class="card-foot">' + urlHtml +
-        '<span data-reach="' + esc(c.name) + '">' + reachHtml(c.name) + '</span>' +
+        (c.forced ? '<span class="reach" title="Manually marked not reachable"><span class="dot x"></span><span class="txt">not reachable</span></span>' : '<span data-reach="' + esc(c.name) + '">' + reachHtml(c.name) + '</span>') +
         '<button class="mini-btn" data-edit title="Edit (E)">' + ICONS.edit + '</button>' +
         (clickable ? '<button class="mini-btn open-btn" data-open title="Open">' + ICONS.open + '</button>' : '') +
       '</div></article>';
@@ -972,7 +1008,7 @@
     items.forEach((c) => {
       const label = c.service || c.display;
       const up = isUp(c);
-      const sub = !c.running ? c.stateLabel : up ? (c.url || '').replace(/^https?:\/\//, '') : (c.published.length ? 'no response' : 'internal');
+      const sub = c.forced ? 'marked not reachable' : !c.running ? c.stateLabel : up ? (c.url || '').replace(/^https?:\/\//, '') : (c.published.length ? 'no response' : 'internal');
       const w = Math.max(140, Math.max(label.length * 7.6 + (up ? 100 : 0), sub.length * 6.6) + 44);
       add({ id: 'c:' + c.name, kind: 'c', c, label, sub, w, h: 48 });
     });
@@ -1155,9 +1191,21 @@
     if (e.key === 'Enter' && card.dataset.url) window.open(card.dataset.url, '_blank', 'noopener');
     if (e.key === 'e' || e.key === 'E') { e.preventDefault(); openEdit(card.dataset.name); }
   });
-  document.querySelectorAll('.chip[data-filter]').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('.chip[data-filter]').forEach((x) => x.classList.toggle('active', x === b));
-    state.filter = b.dataset.filter; render();
+  function setFilter(f) {
+    state.filter = f;
+    document.querySelectorAll('.chip[data-filter]').forEach((x) => x.classList.toggle('active', x.dataset.filter === f));
+  }
+  function setReach(on) { state.reachOnly = on; localStorage.setItem('dh-reach', on ? '1' : '0'); }
+  document.querySelectorAll('.chip[data-filter]').forEach((b) => b.addEventListener('click', () => { setFilter(b.dataset.filter); render(); }));
+  document.querySelectorAll('.stat[data-stat]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.stat;
+    if (k === 'stacks') { setFilter('all'); setView('stacks'); return; }
+    if (state.view === 'stacks') state.view = 'grid';
+    if (k === 'total') { setFilter('all'); setReach(false); }
+    else if (k === 'running') { setFilter('running'); setReach(false); }
+    else if (k === 'reachable') { setFilter('all'); setReach(true); }
+    else if (k === 'stopped') { setFilter('stopped'); setReach(false); }
+    setView(state.view);
   }));
   function saveCatOff() { localStorage.setItem('dh-cats-off', JSON.stringify([...state.catOff])); render(); }
   $('catSidebar').addEventListener('change', (e) => {
@@ -1174,7 +1222,7 @@
     state.density = e.target.checked ? 'compact' : 'full'; localStorage.setItem('dh-density', state.density); render();
   });
   $('reachOnly').addEventListener('change', (e) => {
-    state.reachOnly = e.target.checked; localStorage.setItem('dh-reach', state.reachOnly ? '1' : '0'); render();
+    setReach(e.target.checked); render();
   });
   $('q').addEventListener('input', (e) => { state.q = e.target.value.trim(); if (state.route !== 'dash') location.hash = '#/'; render(); });
   $('sort').value = state.sort;
@@ -1268,6 +1316,9 @@
     $('mStackName').textContent = c.stack || '';
     $('mStackApply').checked = c.catVia === 'stack';
     $('mCatHint').textContent = c.catVia === 'stack' ? 'Currently inherited from stack ' + c.stack + '.' : '';
+    $('mUnreach').innerHTML = '<option value="auto">Auto · detect from IP + port</option><option value="container">Not reachable · this container</option>' +
+      (c.stack ? '<option value="stack">Not reachable · whole stack ' + esc(c.stack) + '</option>' : '');
+    $('mUnreach').value = c.forcedVia || 'auto';
     const tags = Object.entries(c.tags);
     $('mTags').innerHTML = tags.map(([k, v]) => tagRowHtml(k, v)).join('');
     $('mTagHint').innerHTML = state.config.tags.length ? '' : 'No tags defined yet. <a href="#/settings" style="text-decoration:underline">Define them in Settings</a>.';
@@ -1293,6 +1344,7 @@
     const catId = $('mCat').value;
     const toStack = c.stack && $('mStackApply').checked;
     const tags = readTagRows();
+    const unreach = $('mUnreach').value;
     try {
       await Promise.all([
         api('/api/display-names', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ container: name, display_name: display || null }) }),
@@ -1313,6 +1365,11 @@
           }
         }
         if (Object.keys(tags).length) cfg.containerTags[name] = tags; else delete cfg.containerTags[name];
+        const un = cfg.unreachable;
+        un.containers = un.containers.filter((x) => x !== name);
+        if (c.stack && (unreach === 'stack' || c.forcedVia === 'stack')) un.stacks = un.stacks.filter((x) => x !== c.stack);
+        if (unreach === 'container') un.containers.push(name);
+        if (unreach === 'stack' && c.stack) un.stacks.push(c.stack);
       });
       closeEdit(); toast('Saved'); load();
     } catch (err) { console.error(err); toast('Save failed'); }
@@ -1353,7 +1410,22 @@
       '<div class="cat"><div class="cat-head"><span class="dot n" style="width:12px;height:12px"></span><span class="fixed">Default</span></div>' +
         '<div class="muted-note">Every container not assigned to another category · <b>' + (counts['default'] || 0) + '</b> containers' +
         (cfg.defaultContainers.length ? ' (' + cfg.defaultContainers.length + ' pinned here)' : '') + '</div></div>';
+    const un = cfg.unreachable;
+    $('unreachList').innerHTML = un.stacks.map((s) => member('stack', s)).join('') + un.containers.map((c) => member('ctr', c, state.names[c] || c)).join('') ||
+      '<span class="muted-note">Nothing marked. All containers use auto-detection.</span>';
+    $('unreachCount').textContent = all.filter((c) => c.forced).length + ' containers hidden from the default view';
+    $('unreachClear').hidden = !(un.stacks.length || un.containers.length);
   }
+  $('unreachList').addEventListener('click', async (e) => {
+    const rs = e.target.closest('[data-rm-stack]'), rc = e.target.closest('[data-rm-ctr]');
+    if (rs) await saveConfig((cfg) => { cfg.unreachable.stacks = cfg.unreachable.stacks.filter((s) => s !== rs.dataset.rmStack); }, 'Removed');
+    else if (rc) await saveConfig((cfg) => { cfg.unreachable.containers = cfg.unreachable.containers.filter((s) => s !== rc.dataset.rmCtr); }, 'Removed');
+  });
+  $('unreachClear').addEventListener('click', async () => {
+    if (!confirm('Clear all "not reachable" marks?')) return;
+    await saveConfig((cfg) => { cfg.unreachable = { containers: [], stacks: [] }; }, 'Cleared');
+  });
+  $('unreachPick').addEventListener('click', () => openPick(UNREACH));
 
   $('tagForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1413,14 +1485,17 @@
 
   // ---------- member picker ----------
   let pickCat = null;
+  const UNREACH = '__unreach';
   function openPick(id) {
     pickCat = id;
-    const k = catById(id);
-    $('pTitle').textContent = 'Members of ' + k.name;
+    const isUn = id === UNREACH;
+    const k = isUn ? state.config.unreachable : catById(id);
+    $('pTitle').textContent = isUn ? 'Mark as not reachable' : 'Members of ' + k.name;
+    document.querySelector('#pickOverlay .modal-head p').textContent = isUn ? 'Checked stacks / containers are forced to "not reachable" and hidden from the default view.' : 'Checked items belong to this category. Items in another category move here.';
     $('pSearch').value = '';
     const stacks = [...new Set(state.containers.map((c) => c.stack).filter(Boolean))].sort();
     const ctrs = state.containers.map(enrich).sort((a, b) => a.display.localeCompare(b.display));
-    const owner = (fn) => { const o = state.config.categories.find(fn); return o && o.id !== id ? '<span class="in">in ' + esc(o.name) + '</span>' : ''; };
+    const owner = (fn) => { if (isUn) return ''; const o = state.config.categories.find(fn); return o && o.id !== id ? '<span class="in">in ' + esc(o.name) + '</span>' : ''; };
     $('pList').innerHTML =
       '<h4>Stacks</h4>' + stacks.map((s) => {
         const n = state.containers.filter((c) => c.stack === s).length;
@@ -1445,6 +1520,10 @@
     const id = pickCat;
     const stacks = [...$('pList').querySelectorAll('[data-ps]:checked')].map((i) => i.dataset.ps);
     const ctrs = [...$('pList').querySelectorAll('[data-pc]:checked')].map((i) => i.dataset.pc);
+    if (id === UNREACH) {
+      await saveConfig((cfg) => { cfg.unreachable = { stacks, containers: ctrs }; }, 'Not reachable list updated');
+      closePick(); return;
+    }
     await saveConfig((cfg) => {
       cfg.categories.forEach((k) => {
         if (k.id === id) { k.stacks = stacks; k.containers = ctrs; }
